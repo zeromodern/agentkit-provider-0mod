@@ -1,7 +1,7 @@
 {
   "name": "@zeromodern/agentkit-provider-0mod",
-  "version": "2.0.1",
-  "description": "Coinbase AgentKit action provider for the 0mod API Gateway",
+  "version": "3.0.0",
+  "description": "Zero-Trust Agent Firewall & Web Ingestion for Coinbase AgentKit — powered by 0mod x402 micropayments on Base",
   "main": "build/index.js",
   "types": "build/index.d.ts",
   "type": "module",
@@ -30,7 +30,12 @@
     "x402",
     "http-402",
     "0mod",
-    "ai-agents"
+    "ai-agents",
+    "agent-firewall",
+    "prompt-injection",
+    "pii-redaction",
+    "web-ingestion",
+    "markdown"
   ],
   "author": "0mod <https://api.0mod.com>",
   "license": "MIT",

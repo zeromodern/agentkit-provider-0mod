@@ -1,27 +1,41 @@
 #!/usr/bin/env node
 /**
- * Dependency-light smoke test for @zeromodern/agentkit-provider-0mod.
+ * Dependency-light smoke test for @zeromodern/agentkit-provider-0mod v3.0.0.
  *
- * Imports the BUILT entry (build/index.js — the file the `main`/`exports` point
- * at) and asserts the decorated action surface. ActionKit registers each
- * `@CreateAction` method into constructor metadata via reflect-metadata, so the
- * test asserts against `getActions()` rather than source text. Count must be 10,
- * matching the 10 live `/api/v1/*` routes in the gateway discovery document;
- * a drift here means an action was added/removed without a matching route.
+ * Imports the built entry (build/index.js) and asserts the exact 7 live
+ * x402-api v2 SKUs are registered with no retired actions remaining.
  */
 import assert from "node:assert";
 import { ZeroModActionProvider, zeroModActionProvider } from "../build/index.js";
+
+const EXPECTED_ACTIONS = [
+  "ZeroModActionProvider_airgap_pii_scrub",
+  "ZeroModActionProvider_clef_route",
+  "ZeroModActionProvider_domain_check",
+  "ZeroModActionProvider_image_ocr_shrink",
+  "ZeroModActionProvider_safe_fetch",
+  "ZeroModActionProvider_stealth_dom_fetch",
+  "ZeroModActionProvider_url_markdown",
+];
 
 const provider = new ZeroModActionProvider();
 assert.ok(provider instanceof ZeroModActionProvider, "unexpected provider shape");
 
 const actions = provider.getActions(undefined);
-assert.strictEqual(actions.length, 10, `expected 10 agentkit actions, got ${actions.length}`);
-
 const names = actions.map((a) => a.name).sort();
+
+assert.strictEqual(actions.length, 7, `expected 7 agentkit actions, got ${actions.length}`);
+assert.deepStrictEqual(names, EXPECTED_ACTIONS, `action surface mismatch: ${names.join(", ")}`);
+
+// Confirm no retired crypto/* or dex_price_summary actions leaked back in
+for (const name of names) {
+  assert.ok(!name.includes("crypto_"), `retired crypto action present: ${name}`);
+  assert.ok(!name.includes("dex_price_summary"), `retired dex_price_summary action present: ${name}`);
+}
+
+// Confirm the exported factory matches
+assert.strictEqual(zeroModActionProvider().getActions(undefined).length, 7, "factory mismatch");
+
 console.log("smoke: agentkit-provider-0mod actions =", actions.length);
 console.log("smoke: action names =", names.join(", "));
-
-// The exported factory must also build a working provider.
-assert.strictEqual(zeroModActionProvider().getActions(undefined).length, 10, "factory mismatch");
 console.log("SMOKE PASS: @zeromodern/agentkit-provider-0mod");
