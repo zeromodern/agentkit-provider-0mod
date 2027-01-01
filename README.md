@@ -69,19 +69,19 @@ console.log(scrubbed.scrubbed, scrubbed.entities_redacted);
 
 See [`examples/zero_trust_ingestion.ts`](./examples/zero_trust_ingestion.ts) for a complete runnable workflow covering `safe_fetch`, `airgap_pii_scrub`, `url_markdown`, and `clef_route`.
 
-## Pricing & Available Actions (v3.0.0)
+## Available Actions & Live Pricing (v3.0.1)
 
-> All 7 live actions map directly to the `x402-api` v2 discovery manifest at [`https://api.0mod.com/api/v1/discovery`](https://api.0mod.com/api/v1/discovery). Every call settles per request on Base USDC via HTTP 402.
+> All 7 live actions map directly to the `x402-api` v2 discovery manifest at [`https://api.0mod.com/api/v1/discovery`](https://api.0mod.com/api/v1/discovery). Prices are intentionally **not hardcoded** in this package — check live per-request Base USDC pricing in the HTTP 402 `PAYMENT-REQUIRED` header or the discovery manifest.
 
 | Action Name | Gateway Endpoint | Price (USDC) | Description | Input Example |
 | :--- | :--- | :--- | :--- | :--- |
-| `stealth_dom_fetch` | `POST /api/v1/stealth-dom` | **$0.002** | SSRF-validated edge web fetch returning raw HTML or clean Markdown | `{ "url": "https://example.com" }` |
-| `url_markdown` | `POST /api/v1/url-markdown` | **$0.002** | Convert any public URL to LLM-ready Markdown with headless JS fallback | `{ "url": "https://example.com", "render": false }` |
-| `airgap_pii_scrub` | `POST /api/v1/airgap-scrub` | **$0.005** | Stateless PII/PCI redaction plus single-pass security classifier guard | `{ "text": "Email jane@example.com", "guardInjection": true }` |
-| `safe_fetch` | `POST /api/v1/safe-fetch` | **$0.008** | SSRF-validated Markdown extraction + prompt-injection & trust scoring | `{ "url": "https://example.com", "render": false }` |
-| `image_ocr_shrink` | `POST /api/v1/image-ocr-shrink` | **$0.008** | Extract clean text and Markdown tables from public image URLs | `{ "imageUrl": "https://example.com/invoice.png" }` |
-| `domain_check` | `POST /api/v1/domain-check` | **$0.015** | Query global RDAP registry for domain availability, status & nameservers | `{ "domain": "example.com" }` |
-| `clef_route` | `POST /api/v1/clef-route` | **$0.020** | Batch structured routing for 1–10 items via the inline decision engine | `{ "items": [{ "id": "t1", "state": "..." }], "questions": ["severity|Classify:low,med,high"] }` |
+| `stealth_dom_fetch` | `POST /api/v1/stealth-dom` | See HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery) | SSRF-validated edge web fetch returning raw HTML or clean Markdown | `{ "url": "https://example.com" }` |
+| `url_markdown` | `POST /api/v1/url-markdown` | See HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery) | Convert any public URL to LLM-ready Markdown with headless JS fallback | `{ "url": "https://example.com", "render": false }` |
+| `airgap_pii_scrub` | `POST /api/v1/airgap-scrub` | See HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery) | Stateless PII/PCI redaction plus single-pass security classifier guard | `{ "text": "Email jane@example.com", "guardInjection": true }` |
+| `safe_fetch` | `POST /api/v1/safe-fetch` | See HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery) | SSRF-validated Markdown extraction + prompt-injection & trust scoring | `{ "url": "https://example.com", "render": false }` |
+| `image_ocr_shrink` | `POST /api/v1/image-ocr-shrink` | See HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery) | Extract clean text and Markdown tables from public image URLs | `{ "imageUrl": "https://example.com/invoice.png" }` |
+| `domain_check` | `POST /api/v1/domain-check` | See HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery) | Query global RDAP registry for domain availability, status & nameservers | `{ "domain": "example.com" }` |
+| `clef_route` | `POST /api/v1/clef-route` | See HTTP 402 `PAYMENT-REQUIRED` / [discovery](https://api.0mod.com/api/v1/discovery) | Batch structured routing for 1–10 items via the inline decision engine | `{ "items": [{ "id": "t1", "state": "..." }], "questions": ["severity|Classify:low,med,high"] }` |
 
 ## Need Higher Throughput, Dedicated SLAs, or Custom Policies?
 

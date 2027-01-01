@@ -1,6 +1,6 @@
 {
   "name": "@zeromodern/agentkit-provider-0mod",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Zero-Trust Agent Firewall & Web Ingestion for Coinbase AgentKit — powered by 0mod x402 micropayments on Base",
   "main": "build/index.js",
   "types": "build/index.d.ts",

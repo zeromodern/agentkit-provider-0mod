@@ -2,11 +2,12 @@
  * Zero-Trust Agent Firewall & Web Ingestion Example
  *
  * Demonstrates protecting an autonomous Coinbase AgentKit workflow with the
- * 7 live 0mod x402-api v2 actions settled per call in Base USDC:
- *   1. safe_fetch        ($0.008) — fetch untrusted URL + prompt-injection score
- *   2. airgap_pii_scrub  ($0.005) — redact PII before sending text to an LLM
- *   3. url_markdown      ($0.002) — clean Markdown extraction with JS fallback
- *   4. clef_route        ($0.020) — batch routing via inline decision engine
+ * 7 live 0mod x402-api v2 actions settled per call in Base USDC (see live
+ * HTTP 402 PAYMENT-REQUIRED headers or https://api.0mod.com/api/v1/discovery):
+ *   1. safe_fetch        — fetch untrusted URL + prompt-injection score
+ *   2. airgap_pii_scrub  — redact PII before sending text to an LLM
+ *   3. url_markdown      — clean Markdown extraction with JS fallback
+ *   4. clef_route        — batch routing via inline decision engine
  *
  * Prerequisites:
  *   npm install @coinbase/agentkit @zeromodern/agentkit-provider-0mod viem
