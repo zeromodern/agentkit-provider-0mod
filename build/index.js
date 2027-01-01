@@ -36,45 +36,49 @@ function getFetchClient() {
     }
 }
 const StealthDomSchema = z.object({
-    url: z.string().url().describe("Target URL to fetch from edge"),
+    url: z.string().url().describe("Target public URL to fetch (SSRF-validated)"),
+    userAgent: z.string().optional().describe("Optional custom User-Agent header"),
+    timeout: z.number().optional().describe("Optional request timeout in ms (default 5000)"),
+});
+const UrlMarkdownSchema = z.object({
+    url: z.string().url().describe("Target public URL to convert to Markdown (SSRF-validated)"),
+    render: z.boolean().optional().describe("Force headless JS rendering (auto-triggered on empty SPA shells)"),
+    userAgent: z.string().optional().describe("Optional custom User-Agent header"),
+    timeout: z.number().optional().describe("Optional request timeout in ms (default 5000)"),
 });
 const AirgapScrubSchema = z.object({
-    text: z.string().describe("Input text containing potential PII"),
-    strictMode: z.boolean().optional().describe("Enable Llama 3.1 edge AI redaction"),
+    text: z.string().describe("Input text payload to sanitize and guard"),
+    strictMode: z.boolean().optional().describe("Enable deep redaction for names and biographical details"),
+    guardInjection: z.boolean().optional().describe("Run single-pass security classifier prompt-injection scoring on scrubbed text (default true)"),
 });
-const DomainCheckSchema = z.object({
-    domain: z.string().describe("Domain name to check RDAP availability"),
-});
-const DexPriceSchema = z.object({
-    query: z.string().describe("Token symbol or contract address"),
+const SafeFetchSchema = z.object({
+    url: z.string().url().describe("Target public URL to fetch and score (SSRF-validated)"),
+    render: z.boolean().optional().describe("Force headless JS rendering for JS-heavy pages"),
+    userAgent: z.string().optional().describe("Optional custom User-Agent header"),
+    timeout: z.number().optional().describe("Optional request timeout in ms (default 5000)"),
 });
 const ImageOcrSchema = z.object({
     imageUrl: z.string().url().describe("Public image URL to extract text and tables from"),
 });
-const CryptoCoverageSchema = z.object({
-    pair: z.string().optional().describe("Optional token pair filter (e.g. AERO/USD)"),
+const DomainCheckSchema = z.object({
+    domain: z.string().describe("Domain name to check RDAP availability and DNS status (e.g. example.com)"),
 });
-const CryptoSpreadCandlesSchema = z.object({
-    pair: z.string().describe("Token pair (e.g. AERO/USD)"),
-    date: z.string().optional().describe("Date in YYYY-MM-DD format"),
-    time: z.string().optional().describe("Time slice in HHMM format (default 0000)"),
-    interval: z.string().optional().describe("Candle interval (default 15m)"),
-});
-const CryptoDislocationsSchema = z.object({
-    pair: z.string().describe("Token pair (e.g. AERO/USD)"),
-    date: z.string().optional().describe("Date in YYYY-MM-DD format"),
-    time: z.string().optional().describe("Time slice in HHMM format (default 0000)"),
-});
-const CryptoExecutionLatencySchema = z.object({
-    date: z.string().optional().describe("Date in YYYY-MM-DD format"),
-    time: z.string().optional().describe("Time slice in HHMM format (default 0000)"),
-    venue: z.string().optional().describe("Optional venue filter (coinbase | base_dex)"),
-});
-const CryptoImpactSimulationSchema = z.object({
-    pair: z.string().describe("Token pair (e.g. AERO/USD)"),
-    side: z.enum(["buy", "sell"]).describe("Order side to simulate"),
-    size_usd: z.number().optional().describe("Order size denominated in USD (provide this or size_base)"),
-    size_base: z.number().optional().describe("Order size denominated in base token units (provide this or size_usd)"),
+const ClefRouteSchema = z.object({
+    items: z
+        .array(z.object({
+        id: z.string().describe("Unique identifier for the item"),
+        state: z.string().describe("Text or JSON payload to evaluate"),
+    }))
+        .min(1)
+        .max(10)
+        .describe("Array of 1-10 items to classify or route"),
+    questions: z
+        .union([
+        z.array(z.string()).describe('Shorthand strings formatted as "id|instructions[:criteria]"'),
+        z.record(z.unknown()).describe("Structured question map"),
+    ])
+        .describe("Structured question map or array of shorthand question strings"),
+    model: z.enum(["clef", "clef-flash"]).optional().describe('Inline decision engine variant: "clef" (default) or "clef-flash"'),
 });
 async function safeFetchGateway(endpoint, payload) {
     try {
@@ -127,39 +131,30 @@ export class ZeroModActionProvider extends ActionProvider {
     async stealthDom(_walletProvider, args) {
         return safeFetchGateway("stealth-dom", args);
     }
+    async urlMarkdown(_walletProvider, args) {
+        return safeFetchGateway("url-markdown", args);
+    }
     async airgapScrub(_walletProvider, args) {
         return safeFetchGateway("airgap-scrub", args);
     }
-    async domainCheck(_walletProvider, args) {
-        return safeFetchGateway("domain-check", args);
-    }
-    async dexPrice(_walletProvider, args) {
-        return safeFetchGateway("dex-price-summary", args);
+    async safeFetch(_walletProvider, args) {
+        return safeFetchGateway("safe-fetch", args);
     }
     async imageOcr(_walletProvider, args) {
         return safeFetchGateway("image-ocr-shrink", args);
     }
-    async cryptoCoverage(_walletProvider, args) {
-        return safeFetchGateway("crypto/coverage", args);
+    async domainCheck(_walletProvider, args) {
+        return safeFetchGateway("domain-check", args);
     }
-    async cryptoSpreadCandles(_walletProvider, args) {
-        return safeFetchGateway("crypto/spread-candles", args);
-    }
-    async cryptoDislocations(_walletProvider, args) {
-        return safeFetchGateway("crypto/dislocations", args);
-    }
-    async cryptoExecutionLatency(_walletProvider, args) {
-        return safeFetchGateway("crypto/execution-latency", args);
-    }
-    async cryptoImpactSimulation(_walletProvider, args) {
-        return safeFetchGateway("crypto/impact-simulation", args);
+    async clefRoute(_walletProvider, args) {
+        return safeFetchGateway("clef-route", args);
     }
     supportsNetwork = (network) => network.protocolFamily === "evm";
 }
 __decorate([
     CreateAction({
         name: "stealth_dom_fetch",
-        description: "Fetch web pages from Cloudflare edge bypassing simple IP blocks",
+        description: "Fetch any public URL at the edge with SSRF validation, returning raw HTML or clean Markdown",
         schema: StealthDomSchema,
     }),
     __metadata("design:type", Function),
@@ -168,8 +163,18 @@ __decorate([
 ], ZeroModActionProvider.prototype, "stealthDom", null);
 __decorate([
     CreateAction({
+        name: "url_markdown",
+        description: "Convert any public URL to clean LLM-ready Markdown with automatic headless JS rendering fallback",
+        schema: UrlMarkdownSchema,
+    }),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [WalletProvider, void 0]),
+    __metadata("design:returntype", Promise)
+], ZeroModActionProvider.prototype, "urlMarkdown", null);
+__decorate([
+    CreateAction({
         name: "airgap_pii_scrub",
-        description: "Redact SSN, phone, email, ZIP from text using Cloudflare Workers AI",
+        description: "Redact SSN, credit cards, phone numbers, emails, and ZIP codes from text with single-pass security classifier prompt-injection guard",
         schema: AirgapScrubSchema,
     }),
     __metadata("design:type", Function),
@@ -178,28 +183,18 @@ __decorate([
 ], ZeroModActionProvider.prototype, "airgapScrub", null);
 __decorate([
     CreateAction({
-        name: "domain_check",
-        description: "Query global RDAP registry from edge for domain availability and WHOIS status",
-        schema: DomainCheckSchema,
+        name: "safe_fetch",
+        description: "SSRF-validated edge Markdown extraction plus single-pass security classifier prompt-injection and content-trust scoring",
+        schema: SafeFetchSchema,
     }),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [WalletProvider, void 0]),
     __metadata("design:returntype", Promise)
-], ZeroModActionProvider.prototype, "domainCheck", null);
-__decorate([
-    CreateAction({
-        name: "dex_price_summary",
-        description: "Fetch real-time DEX price, 24h volume, liquidity, and top pair stats across chains",
-        schema: DexPriceSchema,
-    }),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [WalletProvider, void 0]),
-    __metadata("design:returntype", Promise)
-], ZeroModActionProvider.prototype, "dexPrice", null);
+], ZeroModActionProvider.prototype, "safeFetch", null);
 __decorate([
     CreateAction({
         name: "image_ocr_shrink",
-        description: "Extract clean text and table markdown from images via Workers AI Vision Llama 3.2",
+        description: "Extract clean text and table markdown from public image URLs",
         schema: ImageOcrSchema,
     }),
     __metadata("design:type", Function),
@@ -208,52 +203,22 @@ __decorate([
 ], ZeroModActionProvider.prototype, "imageOcr", null);
 __decorate([
     CreateAction({
-        name: "crypto_coverage",
-        description: "Check data coverage, supported pairs, and date boundaries for crypto telemetry",
-        schema: CryptoCoverageSchema,
+        name: "domain_check",
+        description: "Query global RDAP registry for domain availability, status, and nameservers",
+        schema: DomainCheckSchema,
     }),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [WalletProvider, void 0]),
     __metadata("design:returntype", Promise)
-], ZeroModActionProvider.prototype, "cryptoCoverage", null);
+], ZeroModActionProvider.prototype, "domainCheck", null);
 __decorate([
     CreateAction({
-        name: "crypto_spread_candles",
-        description: "Fetch cross-venue CEX-DEX spread candles (OHLC) for a token pair",
-        schema: CryptoSpreadCandlesSchema,
+        name: "clef_route",
+        description: "Batch structured decision routing for 1-10 items using the inline decision engine",
+        schema: ClefRouteSchema,
     }),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [WalletProvider, void 0]),
     __metadata("design:returntype", Promise)
-], ZeroModActionProvider.prototype, "cryptoSpreadCandles", null);
-__decorate([
-    CreateAction({
-        name: "crypto_dislocations",
-        description: "Fetch cross-venue market dislocation and spread arbitrage events for a token pair",
-        schema: CryptoDislocationsSchema,
-    }),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [WalletProvider, void 0]),
-    __metadata("design:returntype", Promise)
-], ZeroModActionProvider.prototype, "cryptoDislocations", null);
-__decorate([
-    CreateAction({
-        name: "crypto_execution_latency",
-        description: "Benchmark cross-venue execution speed, venue latencies, and fill rates",
-        schema: CryptoExecutionLatencySchema,
-    }),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [WalletProvider, void 0]),
-    __metadata("design:returntype", Promise)
-], ZeroModActionProvider.prototype, "cryptoExecutionLatency", null);
-__decorate([
-    CreateAction({
-        name: "crypto_impact_simulation",
-        description: "Simulate order-book impact for a given order size: expected fill price, slippage, fill ratio, and executable levels consumed",
-        schema: CryptoImpactSimulationSchema,
-    }),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [WalletProvider, void 0]),
-    __metadata("design:returntype", Promise)
-], ZeroModActionProvider.prototype, "cryptoImpactSimulation", null);
+], ZeroModActionProvider.prototype, "clefRoute", null);
 export const zeroModActionProvider = () => new ZeroModActionProvider();
